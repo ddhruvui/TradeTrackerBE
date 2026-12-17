@@ -68,7 +68,7 @@ TEST_DB=true npm run age-terms -- --today=2026-12-01
 ## How the numbers work
 
 - **Entries** are a Buy or a Short at a broker, with a term (Short by default, Mid or Long) and a margin in dollars ($0 by default).
-- **Exits**: the sell price for a buy, the buy-back price for a short, and a date. Exiting fewer shares splits the position: the exited shares become their own closed trade (`splitFrom` points at the original) and the rest stays open.
+- **Exits**: the sell price for a buy, the buy price for a short, and a date. Exiting fewer shares splits the position: the exited shares become their own closed trade (`splitFrom` points at the original) and the rest stays open.
 - **Realized profit** counts closed trades only, on their exit date. Buy: (exit − entry) × shares − margin. Short: (entry − exit) × shares − margin. So a $5 loss with $10 margin is −$15.
 - **Margin on partial exits**: every exit pays its share of the margin. Exiting 10 of 20 shares pays half, rounded up to the cent. A typed margin keeps the rest on the open part, so the parts add up to the whole; an auto margin ($0, which the dashboard works out at 6% a year) stays auto and keeps accruing on the shares left. The rule lives in `marginSplit` in `server/lib/trades.js`.
 - **Edited profit or loss**: fractional shares and approximate prices can leave the calculated amount slightly off, so a closed trade's final profit or loss can be typed in (`pnlOverride`). It replaces the calculated amount in the trade's return and in every total, and stays when the trade's other fields change. Clearing it goes back to the calculation; reopening the trade drops it.
