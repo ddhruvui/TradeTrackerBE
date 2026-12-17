@@ -52,6 +52,10 @@ const tradeSchema = new mongoose.Schema(
     // Margin in dollars. It comes off realized profit when the last shares close;
     // on a partial exit it stays with the open part.
     margin: { type: Number, default: 0, validate: zeroOrMore('Margin') },
+    // True when the margin is a typed (fixed) amount, so a fixed $0 means no margin.
+    // False with $0 is auto: the dashboard works it out at 6% a year. Any margin above
+    // $0 counts as fixed too, so trades saved before this flag existed need no change.
+    fixedMargin: { type: Boolean, default: false },
     // Short code of the broker holding the trade, one of BROKERS in .env (checked by the routes).
     broker: { type: String, trim: true, uppercase: true, maxlength: 6 },
     // Final realized profit or loss typed in for a closed trade. It replaces the
@@ -103,6 +107,7 @@ export function toApi(doc, defaultBroker = null) {
     exitPrice: doc.exitPrice ?? null,
     exitDate: doc.exitDate ?? null,
     margin: doc.margin ?? 0,
+    fixedMargin: Boolean(doc.fixedMargin) || (doc.margin ?? 0) > 0,
     pnlOverride: doc.pnlOverride ?? null,
     broker: doc.broker || defaultBroker,
     splitFrom: doc.splitFrom ? String(doc.splitFrom) : null,

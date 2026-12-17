@@ -27,18 +27,24 @@ const EDITABLE = [
   'exitPrice',
   'exitDate',
   'margin',
+  'fixedMargin',
   'broker',
   'pnlOverride',
 ];
 
 // Copy only known fields; an empty string clears a field, and a cleared margin is $0.
-// A cleared pnlOverride goes back to the calculated profit or loss.
+// A cleared pnlOverride goes back to the calculated profit or loss. fixedMargin false
+// means auto (6%/yr, worked out by the dashboard), which stores $0.
 function pickEditable(body = {}) {
   const fields = {};
   for (const key of EDITABLE) {
     if (body[key] !== undefined) fields[key] = body[key] === '' ? null : body[key];
   }
   if (fields.margin === null) fields.margin = 0;
+  if ('fixedMargin' in fields) {
+    fields.fixedMargin = fields.fixedMargin === true || fields.fixedMargin === 'true';
+    if (!fields.fixedMargin) fields.margin = 0;
+  }
   return fields;
 }
 
@@ -143,6 +149,7 @@ tradesRouter.post('/:id/exit', async (req, res) => {
       exitPrice: exit.exitPrice,
       exitDate: exit.exitDate,
       margin: charged,
+      fixedMargin: trade.fixedMargin ?? false,
       splitFrom: trade._id,
     });
     res.json({ closed: view(req, closed), remaining: view(req, remaining) });

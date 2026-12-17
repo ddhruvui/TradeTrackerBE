@@ -72,7 +72,38 @@ describe('trades API', () => {
     assert.equal(body.symbol, 'AAPL');
     assert.equal(body.term, 'short');
     assert.equal(body.margin, 0);
+    assert.equal(body.fixedMargin, false);
     assert.equal(body.exitPrice, null);
+  });
+
+  test('a fixed $0 margin stays fixed; switching back to auto clears the amount', async () => {
+    const { body: position } = await addBuy({ quantity: 10, entryPrice: 100 });
+    assert.equal(position.fixedMargin, false);
+
+    const fixed = await call('PATCH', `/trades/${position.id}`, { margin: 0, fixedMargin: true });
+    assert.deepEqual([fixed.body.margin, fixed.body.fixedMargin], [0, true]);
+
+    // A partial exit of a fixed $0 lot pays nothing; both parts keep the flag.
+    const split = await call('POST', `/trades/${position.id}/exit`, {
+      quantity: 4,
+      exitPrice: 101,
+      exitDate: '2026-09-25',
+    });
+    assert.deepEqual([split.body.closed.margin, realizedPnl(split.body.closed)], [0, 4]);
+    assert.deepEqual([split.body.remaining.margin, split.body.remaining.fixedMargin], [0, true]);
+
+    const auto = await call('PATCH', `/trades/${position.id}`, { margin: 7, fixedMargin: false });
+    assert.deepEqual([auto.body.margin, auto.body.fixedMargin], [0, false]);
+  });
+
+  test('a short added with a fixed $0 margin keeps it', async () => {
+    const { body } = await addBuy({ side: 'short', margin: 0, fixedMargin: true });
+    assert.deepEqual([body.side, body.margin, body.fixedMargin], ['short', 0, true]);
+  });
+
+  test('trades saved before the flag count a margin above $0 as fixed', async () => {
+    const { body } = await addBuy({ margin: 12 });
+    assert.equal(body.fixedMargin, true);
   });
 
   test('margin turns a $5 loss into a $15 loss', async () => {

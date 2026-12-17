@@ -47,9 +47,10 @@ export const closesPosition = (trade, quantity) => roundQty(trade.quantity - qua
 // exiting 10 of 20 shares charges half. `given` is the amount the person entered
 // for this exit; without it the share comes from the position's margin, rounded up
 // to the cent. What the open part keeps:
-// - a typed (fixed) margin keeps the rest of it, so the parts add up to the whole;
-// - an auto margin ($0, worked out at 6% a year by the dashboard) stays auto and
-//   keeps accruing on the shares left.
+// - a typed (fixed) margin keeps the rest of it, so the parts add up to the whole
+//   (a fixed $0 keeps $0: the trade's fixedMargin flag stays set);
+// - an auto margin ($0 and not fixed, worked out at 6% a year by the dashboard) stays
+//   auto and keeps accruing on the shares left.
 export function marginSplit(trade, quantity, given) {
   const marginCentsNow = marginCents(trade);
   if (closesPosition(trade, quantity)) {
